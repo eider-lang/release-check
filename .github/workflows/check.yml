@@ -22,7 +22,7 @@ jobs:
       - run: echo "COMMIT=$(cat self/COMMIT)" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: klxdev/eider-lang
+          repository: eider-lang/eider-lang
           ref: ${{ env.COMMIT }}
           persist-credentials: false
           path: eider-lang

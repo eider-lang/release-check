@@ -27,12 +27,12 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           git config --global core.autocrlf false
-          git clone -q --depth 1 --branch "v$V" https://github.com/klxdev/eider-lang.git src
+          git clone -q --depth 1 --branch "v$V" https://github.com/eider-lang/eider-lang.git src
           (cd src && sh scripts/fetch-llvm-mingw.sh "$RUNNER_TEMP/llvm-mingw")
           cygpath -w "$RUNNER_TEMP/llvm-mingw/bin" >> "$GITHUB_PATH"
       - run: |
           export EIDER_HOME="$RUNNER_TEMP/eh"
-          curl -fsSL "https://github.com/klxdev/eider-lang/releases/download/v$V/install.sh" -o install.sh
+          curl -fsSL "https://github.com/eider-lang/eider-lang/releases/download/v$V/install.sh" -o install.sh
           sh install.sh --toolchain
           export PATH="$EIDER_HOME/bin:$PATH"
           eider --version | tee v.txt; grep -F "$V" v.txt

@@ -1,0 +1,30 @@
+# The suites of the eider command and the package manager, at a branch or commit of eider-lang
+name: Suite of the eider command
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: 'Branch or commit', required: true }
+permissions:
+  contents: read
+jobs:
+  suite:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [eider, pkg]
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: eider-lang/eider-lang
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - run: sudo apt-get install -y -q minisign || true
+      - run: sh scripts/fetch-awslc.sh && sh scripts/vendor.sh fetch
+      - run: scripts/ei --version
+      - run: |
+          set -o pipefail
+          sh tests/${{ matrix.suite }}/run.sh 2>&1 | tee log.txt
+          ! grep -E "^(FAIL|skip ${{ matrix.suite }}:)" log.txt

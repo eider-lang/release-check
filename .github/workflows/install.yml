@@ -3,6 +3,7 @@ name: Install the published release
 on:
   workflow_dispatch:
     inputs:
+      systems: { description: 'JSON list', default: '["ubuntu-24.04","ubuntu-24.04-arm","macos-26","macos-15-intel","windows-2025"]' }
       version: { description: 'The version, like 0.11.2', required: true }
 permissions:
   contents: read
@@ -11,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-26, macos-15, macos-15-intel, windows-2025]
+        os: ${{ fromJSON(inputs.systems) }}
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -22,6 +23,13 @@ jobs:
       V: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: LLVM-MinGW, which Eider needs on Windows
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git clone -q --depth 1 --branch "v$V" https://github.com/klxdev/eider-lang.git src
+          (cd src && sh scripts/fetch-llvm-mingw.sh "$RUNNER_TEMP/llvm-mingw")
+          cygpath -w "$RUNNER_TEMP/llvm-mingw/bin" >> "$GITHUB_PATH"
       - run: |
           export EIDER_HOME="$RUNNER_TEMP/eh"
           curl -fsSL "https://github.com/klxdev/eider-lang/releases/download/v$V/install.sh" -o install.sh

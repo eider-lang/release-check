@@ -1,0 +1,53 @@
+import std.event
+import std.fd
+import std.sync
+import std.sort
+import std.time
+
+fn measure(what: str, us: i64, f: fn(time.Deadline)) uses io, clock {
+    let mut over: List[i64] = List.new()
+    for i in 0..60 {
+        let t0 = time.mono_ns()
+        f(time.at_mono_ns(t0 + us * 1000))
+        let d = (time.mono_ns() - t0) / 1000 - us
+        over.push(d)
+    }
+    let o = sort.sort(over)
+    print("{what} {us} us: over by {o[0]} best, {o[30]} median, {o[59]} worst")
+}
+
+fn main() uses io, clock {
+    let a = fd.pipe().unwrap()
+    let b = fd.pipe().unwrap()
+    for us in [100, 300, 700, 1500, 5300, 20200] {
+        let u = us as i64
+        measure("sleep       ", u, |dl: time.Deadline| { time.sleep_until(dl) })
+        measure("fd          ", u, |dl: time.Deadline| { let z = fd.wait_ready(a.r, fd.READY_READ, dl).unwrap() })
+        measure("two fds     ", u, |dl: time.Deadline| { let z = fd.wait_ready2(a.r, fd.READY_READ, b.r, fd.READY_READ, dl).unwrap() })
+        measure("park        ", u, |dl: time.Deadline| {
+            let p = sync.parker()
+            let z = p.park(dl)
+            p.close()
+        })
+        measure("loop, new   ", u, |dl: time.Deadline| {
+            let mut lp = event.new().unwrap()
+            let z = lp.poll(dl).unwrap()
+            lp.close()
+        })
+        let lp0 = event.new().unwrap()
+        measure("loop, ready ", u, |dl: time.Deadline| {
+            let mut lp = lp0.copy()
+            let z = lp.poll(dl).unwrap()
+        })
+        lp0.close()
+    }
+    let mut lo: i64 = 999999999
+    for i in 0..60 {
+        let t0 = time.mono_ns()
+        let lp = event.new().unwrap()
+        lp.close()
+        let d = time.mono_ns() - t0
+        if d < lo { lo = d }
+    }
+    print("making and closing a loop: {lo / 1000} us at best")
+}

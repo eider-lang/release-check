@@ -1,0 +1,37 @@
+name: How exact waits are
+on:
+  push:
+    paths: [probe/waits.ei, .github/workflows/waits.yml]
+permissions:
+  contents: read
+jobs:
+  waits:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15-intel, windows-2025]
+        ref: [v0.11.2, wip-0.11.3]
+    name: ${{ matrix.os }} ${{ matrix.ref }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: eider-lang/eider-lang
+          ref: ${{ matrix.ref }}
+          path: eider
+      - if: runner.os == 'Windows'
+        run: |
+          sh eider/scripts/fetch-llvm-mingw.sh "$RUNNER_TEMP/llvm-mingw"
+          cygpath -w "$RUNNER_TEMP/llvm-mingw/bin" >> "$GITHUB_PATH"
+      - run: cd eider && scripts/ei --version
+      - run: cd eider && scripts/ei run ../probe/waits.ei
+      - run: cd eider && scripts/ei run tests/std/timer_fine.ei

@@ -11,7 +11,8 @@ jobs:
     name: ${{ matrix.group }} (macos-26)
     strategy:
       fail-fast: false
-      matrix: { group: ${{ fromJSON(inputs.groups || '["safety","programs"]') }} }
+      matrix:
+        group: ${{ fromJSON(inputs.groups || '["safety","programs"]') }}
     runs-on: blacksmith-6vcpu-macos-26
     timeout-minutes: 60
     steps:

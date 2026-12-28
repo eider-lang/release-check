@@ -1,0 +1,34 @@
+# Installs the published release as a user does, and runs a program
+name: Install the published release
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: 'The version, like 0.11.2', required: true }
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-26, macos-15, macos-15-intel, windows-2025]
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      V: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          export EIDER_HOME="$RUNNER_TEMP/eh"
+          curl -fsSL "https://github.com/klxdev/eider-lang/releases/download/v$V/install.sh" -o install.sh
+          sh install.sh --toolchain
+          export PATH="$EIDER_HOME/bin:$PATH"
+          eider --version | tee v.txt; grep -F "$V" v.txt
+          printf 'import std.task\n\nfn main() uses io {\n    print("installed")\n}\n' > p.ei
+          sed -i.bak '/^import/d' p.ei
+          eider run p.ei | tee out.txt; grep -qx "installed" <(tr -d '\r' < out.txt)
+          eider new hello --template cli && cd hello && eider test

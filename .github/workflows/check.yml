@@ -1,6 +1,5 @@
 name: Apple silicon check
 on:
-  push:
   workflow_dispatch:
     inputs:
       groups: { description: 'JSON list of safety, core, programs, compiler', default: '["safety","core","programs","compiler"]' }

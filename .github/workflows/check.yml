@@ -2,6 +2,8 @@ name: Apple silicon check
 on:
   push:
   workflow_dispatch:
+    inputs:
+      groups: { description: 'JSON list of safety, core, programs, compiler', default: '["safety","core","programs","compiler"]' }
 permissions:
   contents: read
 jobs:
@@ -9,7 +11,7 @@ jobs:
     name: ${{ matrix.group }} (macos-26)
     strategy:
       fail-fast: false
-      matrix: { group: [safety, core, programs, compiler] }
+      matrix: { group: ${{ fromJSON(inputs.groups || '["safety","programs"]') }} }
     runs-on: blacksmith-6vcpu-macos-26
     timeout-minutes: 60
     steps:

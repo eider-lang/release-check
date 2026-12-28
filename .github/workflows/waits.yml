@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-26, macos-15-intel, windows-2025]
-        ref: [v0.11.2, wip-0.11.3]
+        ref: [wip-0.11.3]
     name: ${{ matrix.os }} ${{ matrix.ref }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25

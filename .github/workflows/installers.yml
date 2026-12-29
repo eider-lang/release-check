@@ -4,15 +4,39 @@ on:
   workflow_dispatch:
     inputs:
       ref: { description: 'Branch or commit of eider-lang', default: installers }
+      all: { description: 'Windows and macOS too', type: boolean, default: false }
 permissions:
   contents: read
 jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['archlinux:latest', 'alpine:latest', 'fedora:latest', 'debian:12', 'opensuse/tumbleweed:latest']
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - run: |
+          curl -fsSLO "https://raw.githubusercontent.com/eider-lang/eider-lang/${{ inputs.ref }}/install.sh"
+          cat > in.sh <<'EOF'
+          export HOME=/root; cd /root
+          echo "## plain"; sh install.sh; echo "exit $?"
+          echo "## --deps"; sh install.sh --deps --toolchain --modify-path; echo "exit $?"
+          . /root/.profile; echo "clang: ${EIDER_LLVM_CC:-clang}"; set -e
+          printf 'fn main() uses io {\n    print("ran")\n}\n' > p.ei; eider run p.ei
+          eider new api --template service; cd api; eider fetch; eider test
+          echo "## again"; sh /root/install.sh
+          EOF
+          docker run --rm -e GH_TOKEN -v "$PWD:/w:ro" ${{ matrix.image }} sh -c 'cp /w/*.sh /root/; exec sh /root/in.sh 2>&1'
   windows:
     strategy:
       fail-fast: false
       matrix:
         shell: [powershell, pwsh]
     name: windows, ${{ matrix.shell }}
+    if: inputs.all
     runs-on: windows-2025
     timeout-minutes: 15
     env: { GH_TOKEN: "${{ github.token }}", EIDER_HOME: 'C:\eider home', CI: '' }
@@ -43,6 +67,7 @@ jobs:
           '## wrong version'; powershell -NoProfile -ExecutionPolicy Bypass -File ..\install.ps1 -Version 0.0.9; "exit $LASTEXITCODE"
           exit 0
   macos:
+    if: inputs.all
     runs-on: macos-26
     timeout-minutes: 15
     env: { GH_TOKEN: "${{ github.token }}" }

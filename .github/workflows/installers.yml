@@ -21,6 +21,7 @@ jobs:
         shell: powershell
         run: |
           curl.exe -fsSLo install.ps1 "https://raw.githubusercontent.com/eider-lang/eider-lang/${{ inputs.ref }}/install.ps1"
+          Start-Process 'C:\Program Files\Git\unins000.exe' '/VERYSILENT /NORESTART' -Wait; "Git is there: $(Test-Path 'C:\Program Files\Git\cmd\git.exe')"
           # a PATH like a fresh Windows has, with neither clang nor git
           $env:Path = 'C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Program Files\PowerShell\7;' + "$env:LOCALAPPDATA\Microsoft\WindowsApps"
           [Environment]::SetEnvironmentVariable('Path', $env:Path, 'Machine'); [Environment]::SetEnvironmentVariable('Path', '%USERPROFILE%\keep', 'User')
@@ -34,8 +35,9 @@ jobs:
           (Get-Command eider, clang, git | ForEach-Object Source); if (Get-Command sh, bash -ErrorAction SilentlyContinue) { 'there is an sh' }
           [IO.File]::WriteAllText("$PWD\p.ei", "fn main() uses io {`n    print(`"ran`")`n}`n")
           eider run p.ei; if ($LASTEXITCODE) { exit 1 }
-          eider new api --template service; cd api; eider test; if ($LASTEXITCODE) { exit 1 }
-          eider add tls; "add: $LASTEXITCODE"; [IO.File]::WriteAllText("$PWD\c.ei", "import crypto`n`nfn main() uses io {`n    print(`"crypto`")`n}`n")
+          eider new api --template service; cd api; eider fetch; eider test; if ($LASTEXITCODE) { exit 1 }
+          eider add tls; "add: $LASTEXITCODE"; eider add crypto --toolchain; [IO.File]::WriteAllText("$PWD\c.ei", "import crypto`n`nfn main() uses io {`n    print(`"crypto`")`n}`n")
+          Get-Content eider.toml; eider run c.ei; "crypto: $LASTEXITCODE"
           '## again'; powershell -NoProfile -ExecutionPolicy Bypass -File ..\install.ps1
           '## as text'; Get-Content -Raw ..\install.ps1 | Invoke-Expression; 'still here'
           '## wrong version'; powershell -NoProfile -ExecutionPolicy Bypass -File ..\install.ps1 -Version 0.0.9; "exit $LASTEXITCODE"

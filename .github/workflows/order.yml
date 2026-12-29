@@ -1,0 +1,22 @@
+name: Is it the machine's speed
+on:
+  push:
+    paths: [.github/workflows/order.yml, probe/order.sh]
+permissions:
+  contents: read
+jobs:
+  order:
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [v0.11.2, d7935f33bfe209b22808a926affe4b6b1faac030]
+    name: ${{ matrix.ref }}
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, repository: eider-lang/eider-lang, ref: "${{ matrix.ref }}", path: eider }
+      - run: cd eider && scripts/ei --version
+      - run: cd eider && sh ../probe/order.sh

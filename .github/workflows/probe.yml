@@ -1,13 +1,22 @@
 name: Runner probe
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/probe.yml]
 permissions: {}
 jobs:
-  probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [blacksmith-2vcpu-ubuntu-2404, blacksmith-6vcpu-macos-26, blacksmith-6vcpu-macos-15]
-    runs-on: ${{ matrix.os }}
+  linux:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 5
+    steps:
+      - run: uname -a
+  mac:
+    runs-on: blacksmith-6vcpu-macos-26
+    timeout-minutes: 5
+    steps:
+      - run: uname -a && sw_vers
+  github:
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - run: uname -a

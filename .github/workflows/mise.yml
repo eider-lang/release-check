@@ -1,0 +1,42 @@
+# Install Eider with mise, as a user does, and update it: Linux, macOS, Windows.
+name: mise
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: "the older version", default: "0.11.2" }
+      own: { description: "eider finds its own toolchain (0.11.5 and later)", type: boolean, default: true }
+jobs:
+  mise:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults: { run: { shell: bash } }
+    env:
+      MISE_YES: 1
+      MISE_MINIMUM_RELEASE_AGE_EXCLUDES: github:eider-lang/eider-lang
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - name: mise
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then choco install mise -y --no-progress | tail -2; else curl -fsSL https://mise.run | sh; echo "$HOME/.local/bin" >> "$GITHUB_PATH"; fi
+      - name: install the older version, then update
+        run: |
+          mise --version
+          mise tool-alias set eider github:eider-lang/eider-lang
+          mise use -g eider@${{ inputs.from }}
+          mise exec -- eider --version
+          mise use -g eider@latest
+          mise ls eider
+          ls "$(mise where eider)" "$(mise where eider)/bin"
+          mise exec -- eider --version
+      - name: a program, with nothing else of Eider installed
+        if: inputs.own
+        run: |
+          mise exec -- eider toolchain show
+          mise exec -- eider new hello
+          cd hello
+          mise exec -- eider run
+          mise exec -- eider test

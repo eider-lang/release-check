@@ -39,4 +39,7 @@ jobs:
           printf 'import std.task\n\nfn main() uses io {\n    print("installed")\n}\n' > p.ei
           sed -i.bak '/^import/d' p.ei
           eider run p.ei | tee out.txt; grep -qx "installed" <(tr -d '\r' < out.txt)
-          eider new hello --template cli && cd hello && eider test
+          eider new hello --template cli
+          (cd hello && eider test && eider run)
+          # a package that fetches libraries from their published addresses
+          eider new api --template service && cd api && cat eider.toml && eider test

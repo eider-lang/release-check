@@ -42,4 +42,4 @@ jobs:
           eider new hello --template cli
           (cd hello && eider test && eider run)
           # a package that fetches libraries from their published addresses
-          eider new api --template service && cd api && cat eider.toml && eider test
+          eider new api --template service && cd api && cat eider.toml && eider fetch && eider test

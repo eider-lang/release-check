@@ -1,0 +1,53 @@
+# Runs a branch's installers against the published release, on Windows without Git's shell, and on macOS
+name: Installers of a branch
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: 'Branch or commit of eider-lang', default: installers }
+permissions:
+  contents: read
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    name: windows, ${{ matrix.shell }}
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env: { GH_TOKEN: "${{ github.token }}", EIDER_HOME: 'C:\eider home', CI: '' }
+    steps:
+      - name: Install
+        shell: powershell
+        run: |
+          curl.exe -fsSLo install.ps1 "https://raw.githubusercontent.com/eider-lang/eider-lang/${{ inputs.ref }}/install.ps1"
+          # a PATH like a fresh Windows has, with neither clang nor git
+          $env:Path = 'C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Program Files\PowerShell\7;' + "$env:LOCALAPPDATA\Microsoft\WindowsApps"
+          [Environment]::SetEnvironmentVariable('Path', $env:Path, 'Machine'); [Environment]::SetEnvironmentVariable('Path', '%USERPROFILE%\keep', 'User')
+          '## plain'; & ${{ matrix.shell }} -NoProfile -NonInteractive -ExecutionPolicy Bypass -File install.ps1; "exit $LASTEXITCODE"
+          '## -Deps'; & ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Deps -Toolchain -ModifyPath; "exit $LASTEXITCODE"
+          '## user PATH'; (Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+      - name: Use it, in a new window's environment
+        shell: powershell
+        run: |
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          (Get-Command eider, clang, git | ForEach-Object Source); if (Get-Command sh, bash -ErrorAction SilentlyContinue) { 'there is an sh' }
+          [IO.File]::WriteAllText("$PWD\p.ei", "fn main() uses io {`n    print(`"ran`")`n}`n")
+          eider run p.ei; if ($LASTEXITCODE) { exit 1 }
+          eider new api --template service; cd api; eider test; if ($LASTEXITCODE) { exit 1 }
+          eider add tls; "add: $LASTEXITCODE"; [IO.File]::WriteAllText("$PWD\c.ei", "import crypto`n`nfn main() uses io {`n    print(`"crypto`")`n}`n")
+          '## again'; powershell -NoProfile -ExecutionPolicy Bypass -File ..\install.ps1
+          '## as text'; Get-Content -Raw ..\install.ps1 | Invoke-Expression; 'still here'
+          '## wrong version'; powershell -NoProfile -ExecutionPolicy Bypass -File ..\install.ps1 -Version 0.0.9; "exit $LASTEXITCODE"
+          exit 0
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 15
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - run: |
+          curl -fsSLO "https://raw.githubusercontent.com/eider-lang/eider-lang/${{ inputs.ref }}/install.sh"
+          sh install.sh --toolchain --modify-path; . ~/.profile
+          printf 'fn main() uses io {\n    print("ran")\n}\n' > p.ei; eider run p.ei
+          echo "## no command line tools (as far as install.sh can see)"; mkdir f; printf '#!/bin/sh\necho "xcode-select $*"; exit 2\n' > f/xcode-select; chmod +x f/xcode-select
+          PATH="$PWD/f:$PATH" sh install.sh || true

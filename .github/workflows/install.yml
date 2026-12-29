@@ -23,21 +23,25 @@ jobs:
       V: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: LLVM-MinGW, which Eider needs on Windows
+      - name: Install on Windows, with what Eider needs
         if: runner.os == 'Windows'
+        shell: powershell
         run: |
-          git config --global core.autocrlf false
-          git clone -q --depth 1 --branch "v$V" https://github.com/eider-lang/eider-lang.git src
-          (cd src && sh scripts/fetch-llvm-mingw.sh "$RUNNER_TEMP/llvm-mingw")
-          cygpath -w "$RUNNER_TEMP/llvm-mingw/bin" >> "$GITHUB_PATH"
-      - run: |
+          curl.exe -fsSLo install.ps1 "https://github.com/eider-lang/eider-lang/releases/download/v$env:V/install.ps1"
+          powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Deps -Toolchain -ModifyPath; if ($LASTEXITCODE) { exit 1 }
+          # the next step gets the PATH that a new window would have
+          [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ } | ForEach-Object { [Environment]::ExpandEnvironmentVariables($_) } | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Install on Linux and macOS
+        if: runner.os != 'Windows'
+        run: |
           export EIDER_HOME="$RUNNER_TEMP/eh"
           curl -fsSL "https://github.com/eider-lang/eider-lang/releases/download/v$V/install.sh" -o install.sh
           sh install.sh --toolchain
-          export PATH="$EIDER_HOME/bin:$PATH"
+          echo "EIDER_HOME=$EIDER_HOME" >> "$GITHUB_ENV"; echo "$EIDER_HOME/bin" >> "$GITHUB_PATH"
+      - name: Use it
+        run: |
           eider --version | tee v.txt; grep -F "$V" v.txt
-          printf 'import std.task\n\nfn main() uses io {\n    print("installed")\n}\n' > p.ei
-          sed -i.bak '/^import/d' p.ei
+          printf 'fn main() uses io {\n    print("installed")\n}\n' > p.ei
           eider run p.ei | tee out.txt; grep -qx "installed" <(tr -d '\r' < out.txt)
           eider new hello --template cli
           (cd hello && eider test && eider run)

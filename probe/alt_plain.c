@@ -5,12 +5,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <setjmp.h>
 #ifndef MODE
 #define MODE 0
 #endif
 static void *run(void *p) {
 #if MODE
   stack_t s = {0}, o = {0}; s.ss_sp = p; s.ss_size = 65536; sigaltstack(&s, &o);
+#endif
+#ifdef JUMPS
+  static __thread jmp_buf jb; for (volatile int i = 0; i < JUMPS; i++) if (setjmp(jb) == 0) { puts("in"); longjmp(jb, 1); }
 #endif
   char *volatile m = malloc(100); m[1] = 1; free(m);
 #if MODE

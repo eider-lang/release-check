@@ -7,12 +7,12 @@ permissions:
   contents: read
 jobs:
   qualify:
-    name: ${{ matrix.group }} (macos-26)
+    name: ${{ matrix.group }} (xcode-27)
     strategy:
       fail-fast: false
       matrix:
         group: ${{ fromJSON(inputs.groups || '["safety","programs"]') }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,6 +40,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: qualification-macos-26-${{ matrix.group }}
+          name: qualification-xcode-27-${{ matrix.group }}
           path: ${{ runner.temp }}/records/
           if-no-files-found: error

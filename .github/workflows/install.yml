@@ -3,7 +3,7 @@ name: Install the published release
 on:
   workflow_dispatch:
     inputs:
-      systems: { description: 'JSON list', default: '["ubuntu-24.04","ubuntu-24.04-arm","macos-26","macos-15-intel","windows-2025"]' }
+      systems: { description: 'JSON list', default: '["ubuntu-24.04","ubuntu-24.04-arm","macos-15","xcode-27","windows-2025"]' }
       version: { description: 'The version, like 0.11.2', required: true }
 permissions:
   contents: read

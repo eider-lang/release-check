@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       from: { description: "the older version", default: "0.11.2" }
-      systems: { description: "JSON list", default: '["ubuntu-24.04","macos-26","windows-2025"]' }
+      systems: { description: "JSON list", default: '["ubuntu-24.04","macos-15","xcode-27","windows-2025"]' }
       own: { description: "eider finds its own toolchain (0.11.5 and later)", type: boolean, default: true }
 jobs:
   mise:

@@ -1,0 +1,18 @@
+name: "Probe: the sanitizer's signal stack"
+on:
+  push:
+    paths: [.github/workflows/altstack.yml, 'probe/alt*']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, repository: eider-lang/eider-lang, ref: v0.11.5, path: old }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, repository: eider-lang/eider-lang, ref: f5f041dff04f525e9fb0325dd104265cfebdde49, path: new }
+      - run: sh probe/altstack.sh
